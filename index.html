@@ -334,6 +334,64 @@ h1{font-size:76px;text-transform:none;letter-spacing:-1px;line-height:1.02;color
 #s-home h1{font-size:80px}
 #s-home .sub{max-width:none;font-size:30px;line-height:1.45;margin-top:30px;margin-bottom:110px}
 #s-home .hero{margin-bottom:10px}
+#s-home .hero{overflow:visible}
+#s-home .stack .card:only-child{
+  animation:homeFloat 4.8s ease-in-out infinite;
+  transform-origin:50% 60%;
+  will-change:transform;
+}
+#s-home .stack .card:only-child.tilt{
+  animation:none;
+  transition:transform .2s ease-out;
+}
+#s-home h1{
+  animation:homeIn .7s cubic-bezier(.2,.8,.2,1) both;
+}
+#s-home .sub{
+  animation:homeIn .7s .12s cubic-bezier(.2,.8,.2,1) both;
+}
+#s-home .btn{
+  animation:homeIn .7s .22s cubic-bezier(.2,.8,.2,1) both;
+}
+#s-home .spray-bits{
+  position:absolute;inset:-40px -80px -20px;pointer-events:none;z-index:1;overflow:hidden;
+}
+#s-home .spray-bits i{
+  position:absolute;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,var(--c,#00A3AD) 0%,transparent 70%);
+  animation:homeSpray var(--d,3.6s) var(--delay,0s) ease-in-out infinite;
+}
+#stage:has(#s-home.on) .pat.l{animation:homePatL 14s ease-in-out infinite alternate}
+#stage:has(#s-home.on) .pat.r{animation:homePatR 16s ease-in-out infinite alternate}
+@keyframes homeFloat{
+  0%,100%{transform:translateX(-50%) translateY(0) rotate(-4deg)}
+  40%{transform:translateX(-50%) translateY(-18px) rotate(-2deg)}
+  70%{transform:translateX(-50%) translateY(-8px) rotate(-5deg)}
+}
+@keyframes homeIn{
+  from{opacity:0;transform:translateY(28px)}
+  to{opacity:1;transform:none}
+}
+@keyframes homeSpray{
+  0%{opacity:0;transform:translate(0,18px) scale(.4)}
+  20%{opacity:.75}
+  55%{opacity:.45}
+  100%{opacity:0;transform:translate(var(--tx,20px),-120px) scale(1.15)}
+}
+@keyframes homePatL{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-18px,10px,0)}
+}
+@keyframes homePatR{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(18px,12px,0)}
+}
+@media (prefers-reduced-motion:reduce){
+  #s-home .stack .card:only-child,
+  #s-home h1,#s-home .sub,#s-home .btn,
+  #s-home .spray-bits i,
+  #stage:has(#s-home.on) .pat.l,#stage:has(#s-home.on) .pat.r{animation:none!important}
+}
 .rail,.dock{text-align:left}
 .fc>.base{position:absolute;inset:0}
 /* home: three canvases fanned */
@@ -660,7 +718,34 @@ setInterval(()=>{if(cur==='home'||cur==='paint'||$('settings').classList.contain
 
 /* ================= 1. HOME ================= */
 function enterHome(){if(upload.ctrl)try{upload.ctrl.abort()}catch(_){}upload={status:'idle',url:null,err:null,ctrl:null};st.name='';
-  $('homeStack').innerHTML=TEMPLATES.map(t=>`<div class="card fc">${cardHTML(t,'NAMAMU')}</div>`).join('');}
+  $('homeStack').innerHTML=TEMPLATES.map(t=>`<div class="card fc">${cardHTML(t,'NAMAMU')}</div>`).join('');
+  setupHomeMotion();}
+function setupHomeMotion(){
+  const hero=$('s-home').querySelector('.hero');
+  if(!hero)return;
+  let bits=hero.querySelector('.spray-bits');
+  if(!bits){bits=document.createElement('div');bits.className='spray-bits';hero.prepend(bits)}
+  const colors=['#00A3AD','#8DC63F','#CB06D5','#2DC0E9','#CC3235','#662FBB'];
+  bits.innerHTML=Array.from({length:14},(_,i)=>{
+    const c=colors[i%colors.length], size=18+((i*17)%42);
+    const left=6+(i*7)%88, bottom=4+(i*11)%55;
+    const tx=((i%2)?1:-1)*(30+(i*13)%70);
+    const d=3.2+(i%5)*.55, delay=(i*.35)%4;
+    return `<i style="left:${left}%;bottom:${bottom}%;width:${size}px;height:${size}px;--c:${c};--tx:${tx}px;--d:${d}s;--delay:${delay}s"></i>`;
+  }).join('');
+  const card=hero.querySelector('.stack .card');
+  if(!card||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const onMove=e=>{
+    if(cur!=='home')return;
+    const r=hero.getBoundingClientRect();
+    const x=((e.clientX??(e.touches&&e.touches[0].clientX))-r.left)/r.width-.5;
+    const y=((e.clientY??(e.touches&&e.touches[0].clientY))-r.top)/r.height-.5;
+    card.classList.add('tilt');
+    card.style.transform=`translateX(-50%) translate(${x*-18}px,${y*-14}px) rotate(${-4+x*6}deg)`;
+  };
+  const onLeave=()=>{card.classList.remove('tilt');card.style.transform='';};
+  hero.onpointermove=onMove;hero.onpointerleave=onLeave;
+}
 
 /* ================= 2. NAME ================= */
 $('maxN').textContent=CFG.nameMax;
